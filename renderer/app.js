@@ -216,7 +216,7 @@ function applyLang() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
-  $('lang').textContent = lang === 'zh' ? '中文' : 'English';
+  $('lang').textContent = (lang === 'zh' ? '中文' : 'English') + ' ▾';
   if (all.length) render();
 }
 
@@ -263,7 +263,20 @@ function render() {
   for (const it of items) {
     const row = document.createElement('div');
     const key = riskMeta(it);
+    const pending = it.sigKind === 'pending';
     row.className = 'row' + (it.enabled ? '' : ' off');
+    // 签名还没到：结论先淡化（暂定），别让路径判断冒充定论
+    const riskTag = `<span class="tag ${key.cls}${pending ? ' pending' : ''}"${pending ? ` title="${esc(t('sigPending'))}"` : ''}>${esc(t(key.label))}</span>`;
+    let sigTag;
+    if (pending) {
+      sigTag = `<span class="tag">${esc(t('sigPending'))}</span>`;
+    } else if (it.sigKind === 'invalid') {
+      sigTag = `<span class="tag risk-critical">${esc(t('sigInvalid'))}</span>`;
+    } else if (it.publisherCN) {
+      sigTag = `<span class="pub" title="${esc(it.publisherCN)}">${esc(it.publisherCN)}</span>`;
+    } else {
+      sigTag = `<span class="pub unsigned">${esc(t('sigUnsigned'))}</span>`;
+    }
     row.innerHTML = `
       <span class="dot"></span>
       <div class="row-main">
@@ -271,10 +284,8 @@ function render() {
           <span class="name">${esc(it.name)}</span>
           <span class="tag ${it.type}">${esc(typeLabel(it))}</span>
           ${it.driver ? `<span class="tag driver">${esc(t('tagDriver'))}</span>` : ''}
-          <span class="tag ${key.cls}">${esc(t(key.label))}</span>
-          ${it.publisherCN ? `<span class="pub" title="${esc(it.publisher || '')}">${esc(it.publisherCN)}</span>` : ''}
-          ${it.sigKind === 'invalid' ? `<span class="tag risk-critical">${esc(t('sigInvalid'))}</span>` : ''}
-          ${it.sigKind === 'pending' ? `<span class="tag">${esc(t('sigPending'))}</span>` : ''}
+          ${riskTag}
+          ${sigTag}
           ${it.enabled ? '' : `<span class="tag">${esc(t('disabled'))}</span>`}
         </div>
         <div class="cmd mono">${esc(shortPath(it.path || it.command))}</div>
@@ -313,11 +324,13 @@ function showDrawer(it) {
   $('dToggle').textContent = it.enabled ? t('disable') : t('enable');
   $('dRemove').style.display = it.type === 'run' || it.type === 'startup-folder' || it.type === 'task' ? '' : 'none';
 
-  if (it.publisher) {
+  if (it.sigKind === 'pending') {
+    $('dPub').textContent = t('sigPending');
+  } else if (it.publisher) {
     $('dPub').textContent = `[${it.sigStatus || 'unknown'}] ${it.publisher}`;
   } else if (it.sigKind === 'invalid') {
     $('dPub').textContent = t('sigInvalid');
-  } else if (it.path) {
+  } else if (it.path && it.sigKind !== 'unsigned') {
     $('dPub').textContent = t('querying');
     window.api.publisher(it.path).then((r) => {
       if (current !== it) return;

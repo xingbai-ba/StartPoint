@@ -83,6 +83,8 @@ h1 { margin: 0; font-size: 18px; letter-spacing: 1px; }
   font-size: 10px; color: var(--muted); margin-left: 4px;
   max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.pub.unsigned { font-style: italic; opacity: .85; }
+.tag.pending { opacity: .45; }
 .tag.risk-critical { background: #3d1f22; color: #ff9090; border: 1px solid #5c2a2a; }
 .tag.risk-hardware { background: #3a3320; color: #e8d08f; }
 .tag.risk-system { background: #232a35; color: #9aa7b8; }
