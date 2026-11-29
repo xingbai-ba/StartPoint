@@ -1,0 +1,39 @@
+{
+  "name": "startpoint",
+  "version": "0.1.0",
+  "description": "Windows startup manager — see, disable and restore everything that starts with Windows",
+  "main": "main.js",
+  "private": true,
+  "author": "xingbai-ba",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xingbai-ba/StartPoint.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.xingbai.startpoint",
+    "productName": "StartPoint",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "portable",
+      "artifactName": "StartPoint-${version}-portable.exe"
+    }
+  },
+  "license": "MIT"
+}
