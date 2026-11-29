@@ -64,6 +64,29 @@
     </div>
   </aside>
 
+  <!-- 禁用确认弹窗（按风险分级摩擦） -->
+  <div id="modal" class="modal-mask hidden">
+    <div class="modal">
+      <h3 id="mTitle">—</h3>
+      <div class="tagrow"><span id="mRisk" class="tag"></span></div>
+      <p id="mWhy" class="risk-tip"></p>
+      <p id="mTip" class="risk-tip"></p>
+      <p id="mRestore" class="restore"></p>
+      <p id="mWarn" class="warn"></p>
+      <div id="mCheckWrap" class="hidden">
+        <label class="checkline"><input type="checkbox" id="mCheck" /> <span id="mCheckLabel"></span></label>
+      </div>
+      <div id="mTypeWrap" class="hidden">
+        <p id="mTypeLabel" class="risk-tip"></p>
+        <input id="mType" type="text" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="modal-actions">
+        <button id="mCancel" class="btn">取消</button>
+        <button id="mOk" class="btn danger" disabled>确认禁用</button>
+      </div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

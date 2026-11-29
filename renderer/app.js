@@ -51,6 +51,21 @@ const I18N = {
     tipSafe: '这是第三方程序或更新器，关掉一般不影响系统。',
     unknown: '未知 / 未签名',
     querying: '查询中…',
+    whySvchost: '它由 Windows 的系统服务宿主 svchost.exe 承载——关掉一个系统服务，可能连带影响依赖它的服务。',
+    whySecurity: '它是 Windows 自带的安全组件（Defender 相关），关掉会降低系统防护。',
+    whyDriverStore: '它来自 DriverStore（驱动仓库），是硬件驱动服务——关掉可能让对应设备失去功能。',
+    whyHardware: '它是硬件厂商的驱动相关服务（音频 / 显卡 / 网卡之类），关掉可能让设备异常。',
+    whySystem32: '它位于 Windows\\System32，是系统自带的组件。',
+    whyMsTask: '它是 Microsoft 内置的计划任务（位于 \\Microsoft\\Windows\\ 下）。',
+    whySystemTask: '它看起来是系统维护类任务（更新 / 磁盘 / 备份）。',
+    whyThirdParty: '它是第三方程序，不在系统目录，也不属于系统组件。',
+    modalDisableTitle: '禁用「{name}」？',
+    modalRestore: '禁用后可在本工具内一键恢复；原始配置已备份到 {path}。',
+    riskConsent: '⚠ 继续禁用代表你自愿承担系统不稳定、崩溃或功能异常的风险。',
+    checkHardware: '我明白，禁用它可能导致设备功能异常（比如没声音、没网络）。',
+    typeCritical: '这是系统关键项。请输入项目名「{name}」确认：',
+    btnConfirmDisable: '确认禁用',
+    cancel: '取消',
   },
   en: {
     tagline: 'See everything that starts with Windows — and take it back.',
@@ -101,6 +116,21 @@ const I18N = {
     tipSafe: 'Third-party program or updater — usually safe to disable.',
     unknown: 'Unknown / unsigned',
     querying: 'Querying…',
+    whySvchost: 'It is hosted by svchost.exe — disabling one Windows service can take dependent services with it.',
+    whySecurity: 'It is a built-in Windows security component (Defender related). Disabling it weakens system protection.',
+    whyDriverStore: 'It comes from the DriverStore — a hardware driver service. Disabling it may disable the device.',
+    whyHardware: 'It is a hardware vendor driver service (audio / GPU / network). Disabling it may break the device.',
+    whySystem32: 'It lives in Windows\\System32 — a built-in Windows component.',
+    whyMsTask: 'It is a Microsoft built-in scheduled task (under \\Microsoft\\Windows\\).',
+    whySystemTask: 'It looks like a system maintenance task (update / disk / backup).',
+    whyThirdParty: 'It is a third-party program outside the system directories.',
+    modalDisableTitle: 'Disable "{name}"?',
+    modalRestore: 'Can be restored with one click in this tool; the original value is backed up at {path}.',
+    riskConsent: '⚠ Proceeding means you accept the risk of system instability, crashes or broken features.',
+    checkHardware: 'I understand this may break a device (no sound, no network, etc.).',
+    typeCritical: 'This is a system-critical item. Type "{name}" to confirm:',
+    btnConfirmDisable: 'Disable anyway',
+    cancel: 'Cancel',
   },
 };
 
@@ -130,6 +160,7 @@ let all = [];
 let filterType = 'all';
 let keyword = '';
 let current = null;
+let backupFilePath = '';
 
 // ── 工具 ──
 function toast(msg, ms = 2200) {
@@ -266,9 +297,9 @@ function showDrawer(it) {
 
 async function toggleItem(it) {
   const target = !it.enabled;
-  const key = riskMeta(it);
   if (!target && it.risk !== 'safe') {
-    if (!confirm(t('confirmDisable', { name: it.name, risk: t(key.label), tip: t(key.tip) }))) return;
+    const ok = await confirmDisable(it);
+    if (!ok) return;
   }
   try {
     const r = await window.api.setEnabled(it, target);
@@ -366,8 +397,67 @@ $('dRemove').addEventListener('click', async () => {
 });
 
 window.api.backupPath().then((p) => {
+  backupFilePath = p;
   $('backupHint').textContent = t('backup') + p;
   $('backupHint').title = p;
+});
+
+// ── 禁用确认弹窗：按风险分级摩擦（system 普通确认 / hardware 勾选 / critical 手输名称） ──
+let modalResolve = null;
+let modalItem = null;
+
+function confirmDisable(it) {
+  return new Promise((resolve) => {
+    if (modalResolve) { const old = modalResolve; modalResolve = null; old(false); }
+    modalItem = it;
+    modalResolve = resolve;
+    const key = riskMeta(it);
+    $('mTitle').textContent = t('modalDisableTitle', { name: it.name });
+    $('mRisk').textContent = t(key.label);
+    $('mRisk').className = 'tag ' + key.cls;
+    $('mWhy').textContent = t(it.riskWhy || 'whyThirdParty');
+    $('mTip').textContent = t(key.tip);
+    $('mRestore').textContent = t('modalRestore', { path: backupFilePath || '…' });
+    $('mWarn').textContent = t('riskConsent');
+    const needCheck = it.risk === 'hardware';
+    const needType = it.risk === 'critical';
+    $('mCheckWrap').classList.toggle('hidden', !needCheck);
+    $('mCheck').checked = false;
+    $('mCheckLabel').textContent = t('checkHardware');
+    $('mTypeWrap').classList.toggle('hidden', !needType);
+    $('mType').value = '';
+    $('mTypeLabel').textContent = t('typeCritical', { name: it.name });
+    $('mOk').textContent = t('btnConfirmDisable');
+    $('mCancel').textContent = t('cancel');
+    updateModalOk();
+    $('modal').classList.remove('hidden');
+    if (needType) setTimeout(() => $('mType').focus(), 50);
+  });
+}
+
+function updateModalOk() {
+  let ok = true;
+  if (!$('mCheckWrap').classList.contains('hidden')) ok = ok && $('mCheck').checked;
+  if (!$('mTypeWrap').classList.contains('hidden')) {
+    ok = ok && !!modalItem && $('mType').value.trim() === modalItem.name;
+  }
+  $('mOk').disabled = !ok;
+}
+
+function closeModal(result) {
+  $('modal').classList.add('hidden');
+  const r = modalResolve;
+  modalResolve = null;
+  if (r) r(result);
+}
+
+$('mCancel').addEventListener('click', () => closeModal(false));
+$('mOk').addEventListener('click', () => closeModal(true));
+$('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(false); });
+$('mCheck').addEventListener('change', updateModalOk);
+$('mType').addEventListener('input', updateModalOk);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('modal').classList.contains('hidden')) closeModal(false);
 });
 
 applyLang();
