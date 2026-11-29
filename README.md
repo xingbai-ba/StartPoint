@@ -68,6 +68,36 @@ Output: `dist/StartPoint-<version>-portable.exe`
 
 ---
 
+## Verify it yourself · 自己验证
+
+You don't have to trust the binary we ship:
+
+- **Build it yourself** — `npm install && npm run dist` produces the same exe locally.
+- **CI-built** — every push is built by GitHub Actions from this repository; the workflow and build logs are public: [Actions](https://github.com/xingbai-ba/StartPoint/actions).
+- **Check the hash** — compare the SHA256 published in the release notes:
+
+  ```powershell
+  certutil -hashfile StartPoint-<version>-win64.zip SHA256
+  ```
+
+**About antivirus warnings.** Two different things can happen:
+
+- **SmartScreen** shows a blue "Windows protected your PC" dialog → click *More info → Run anyway*.
+- **Microsoft Defender** may silently quarantine the file and report a name such as `Trojan:Win32/Wacatac.B!ml`. That is a common false positive for unsigned Electron apps. If it happens: build from source, or submit the file to Microsoft's false-positive portal (free): https://www.microsoft.com/en-us/wdsi/filesubmission
+
+不一定要信任我们发布的二进制：
+
+- **自己构建** —— `npm install && npm run dist` 会在本地产出同样的 exe
+- **CI 构建** —— 每次推送都由 GitHub Actions 从本仓库构建，workflow 和构建日志公开
+- **核对哈希** —— 和 Release 说明里的 SHA256 比对
+
+**关于杀毒软件拦截**，要分清两种：
+
+- **SmartScreen** 弹的是蓝色「Windows 已保护你的电脑」窗口 → 点「更多信息 → 仍要运行」
+- **Microsoft Defender** 可能直接静默隔离文件，并报出具体名字（如 `Trojan:Win32/Wacatac.B!ml`）。这是未签名 Electron 程序的常见误报。遇到的话：自己构建，或提交给微软误报入口（免费）：https://www.microsoft.com/en-us/wdsi/filesubmission
+
+---
+
 ## Data · 数据
 
 - Backups: `%APPDATA%\StartPoint\data\backups.json`（只保留最近 500 条 / last 500 entries）
