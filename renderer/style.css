@@ -78,6 +78,11 @@ h1 { margin: 0; font-size: 18px; letter-spacing: 1px; }
 .tag.run { background: #223047; color: #9fc0e8; }
 .tag.startup-folder { background: #3a3320; color: #e8d08f; }
 .tag.sys { background: #2a2f36; color: #8b96a3; }
+.tag.driver { background: #2b2438; color: #c4b2ea; }
+.pub {
+  font-size: 10px; color: var(--muted); margin-left: 4px;
+  max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .tag.risk-critical { background: #3d1f22; color: #ff9090; border: 1px solid #5c2a2a; }
 .tag.risk-hardware { background: #3a3320; color: #e8d08f; }
 .tag.risk-system { background: #232a35; color: #9aa7b8; }

@@ -55,13 +55,26 @@ const I18N = {
     whySecurity: '它是 Windows 自带的安全组件（Defender 相关），关掉会降低系统防护。',
     whyDriverStore: '它来自 DriverStore（驱动仓库），是硬件驱动服务——关掉可能让对应设备失去功能。',
     whyHardware: '它是硬件厂商的驱动相关服务（音频 / 显卡 / 网卡之类），关掉可能让设备异常。',
+    whyKernelDriver: '它是内核驱动（加载在系统底层），关掉可能让对应硬件直接停止工作。',
     whySystem32: '它位于 Windows\\System32，是系统自带的组件。',
     whyMsTask: '它是 Microsoft 内置的计划任务（位于 \\Microsoft\\Windows\\ 下）。',
     whySystemTask: '它看起来是系统维护类任务（更新 / 磁盘 / 备份）。',
     whyThirdParty: '它是第三方程序，不在系统目录，也不属于系统组件。',
+    whySuspiciousSystemPath: '它放在 Windows 系统目录里，但签名不是微软——可能是伪装成系统组件的程序，建议先别动。',
+    whyThirdPartySystemPath: '它在 Windows 系统目录里，但签名来自第三方厂商——通常是软件把自己装进了系统目录。确认列表里的发布者可信再动。',
+    whySignatureInvalid: '它有数字签名，但校验没通过——文件可能被改过，或证书已不受信任。',
+    whySignedInTemp: '它带有微软签名，却位于临时目录——这是「合法程序被拿去做坏事」的典型特征。',
+    sigValid: '签名有效',
+    sigUnsigned: '未签名',
+    sigInvalid: '签名校验失败',
+    sigPending: '校验中…',
+    tagDriver: '驱动',
     modalDisableTitle: '禁用「{name}」？',
     modalRestore: '禁用后可在本工具内一键恢复；原始配置已备份到 {path}。',
-    riskConsent: '⚠ 继续禁用代表你自愿承担系统不稳定、崩溃或功能异常的风险。',
+    riskConsentCritical: '⚠ 继续禁用代表你自愿承担系统不稳定、崩溃或功能异常的风险。',
+    riskConsentHardware: '⚠ 继续禁用代表你接受对应设备功能失效的后果。',
+    riskConsentSystem: '⚠ 继续禁用可能影响相关的系统功能。',
+    checkAck: '我了解此操作的影响。',
     checkHardware: '我明白，禁用它可能导致设备功能异常（比如没声音、没网络）。',
     typeCritical: '这是系统关键项。请输入项目名「{name}」确认：',
     btnConfirmDisable: '确认禁用',
@@ -120,13 +133,26 @@ const I18N = {
     whySecurity: 'It is a built-in Windows security component (Defender related). Disabling it weakens system protection.',
     whyDriverStore: 'It comes from the DriverStore — a hardware driver service. Disabling it may disable the device.',
     whyHardware: 'It is a hardware vendor driver service (audio / GPU / network). Disabling it may break the device.',
+    whyKernelDriver: 'It is a kernel driver (loads below Windows) — disabling it can make the hardware stop working.',
     whySystem32: 'It lives in Windows\\System32 — a built-in Windows component.',
     whyMsTask: 'It is a Microsoft built-in scheduled task (under \\Microsoft\\Windows\\).',
     whySystemTask: 'It looks like a system maintenance task (update / disk / backup).',
     whyThirdParty: 'It is a third-party program outside the system directories.',
+    whySuspiciousSystemPath: 'It sits in a Windows system directory but is not signed by Microsoft — possibly something disguised as a system component. Better leave it alone.',
+    whyThirdPartySystemPath: 'It sits in a Windows system directory but is signed by a third-party vendor — usually the app just installs there. Check the publisher before touching it.',
+    whySignatureInvalid: 'It has a digital signature, but verification failed — the file may have been modified or the certificate is no longer trusted.',
+    whySignedInTemp: 'It carries a Microsoft signature but lives in a temp directory — a classic sign of a legitimate binary being abused.',
+    sigValid: 'Signature valid',
+    sigUnsigned: 'Unsigned',
+    sigInvalid: 'Signature check failed',
+    sigPending: 'Checking…',
+    tagDriver: 'Driver',
     modalDisableTitle: 'Disable "{name}"?',
     modalRestore: 'Can be restored with one click in this tool; the original value is backed up at {path}.',
-    riskConsent: '⚠ Proceeding means you accept the risk of system instability, crashes or broken features.',
+    riskConsentCritical: '⚠ Proceeding means you accept the risk of system instability, crashes or broken features.',
+    riskConsentHardware: '⚠ Proceeding means you accept that the related device may stop working.',
+    riskConsentSystem: '⚠ Disabling this may affect a related system feature.',
+    checkAck: 'I understand the impact of this change.',
     checkHardware: 'I understand this may break a device (no sound, no network, etc.).',
     typeCritical: 'This is a system-critical item. Type "{name}" to confirm:',
     btnConfirmDisable: 'Disable anyway',
@@ -244,7 +270,11 @@ function render() {
         <div class="name-line">
           <span class="name">${esc(it.name)}</span>
           <span class="tag ${it.type}">${esc(typeLabel(it))}</span>
+          ${it.driver ? `<span class="tag driver">${esc(t('tagDriver'))}</span>` : ''}
           <span class="tag ${key.cls}">${esc(t(key.label))}</span>
+          ${it.publisherCN ? `<span class="pub" title="${esc(it.publisher || '')}">${esc(it.publisherCN)}</span>` : ''}
+          ${it.sigKind === 'invalid' ? `<span class="tag risk-critical">${esc(t('sigInvalid'))}</span>` : ''}
+          ${it.sigKind === 'pending' ? `<span class="tag">${esc(t('sigPending'))}</span>` : ''}
           ${it.enabled ? '' : `<span class="tag">${esc(t('disabled'))}</span>`}
         </div>
         <div class="cmd mono">${esc(shortPath(it.path || it.command))}</div>
@@ -280,18 +310,21 @@ function showDrawer(it) {
   $('dRiskTip').textContent = t(key.tip);
   $('dCmd').textContent = it.command || '—';
   $('dLoc').textContent = it.location || '—';
-  $('dPub').textContent = t('querying');
   $('dToggle').textContent = it.enabled ? t('disable') : t('enable');
   $('dRemove').style.display = it.type === 'run' || it.type === 'startup-folder' || it.type === 'task' ? '' : 'none';
 
-  if (!it.publisher && it.path) {
+  if (it.publisher) {
+    $('dPub').textContent = `[${it.sigStatus || 'unknown'}] ${it.publisher}`;
+  } else if (it.sigKind === 'invalid') {
+    $('dPub').textContent = t('sigInvalid');
+  } else if (it.path) {
+    $('dPub').textContent = t('querying');
     window.api.publisher(it.path).then((r) => {
       if (current !== it) return;
-      it.publisher = (r && r.publisher) || '';
-      $('dPub').textContent = it.publisher || t('unknown');
-    }).catch(() => { $('dPub').textContent = t('unknown'); });
+      $('dPub').textContent = (r && r.publisher) || t('sigUnsigned');
+    }).catch(() => { $('dPub').textContent = t('sigUnsigned'); });
   } else {
-    $('dPub').textContent = it.publisher || t('unknown');
+    $('dPub').textContent = t('sigUnsigned');
   }
 }
 
@@ -418,12 +451,13 @@ function confirmDisable(it) {
     $('mWhy').textContent = t(it.riskWhy || 'whyThirdParty');
     $('mTip').textContent = t(key.tip);
     $('mRestore').textContent = t('modalRestore', { path: backupFilePath || '…' });
-    $('mWarn').textContent = t('riskConsent');
+    const consentKey = it.risk === 'critical' ? 'riskConsentCritical' : it.risk === 'hardware' ? 'riskConsentHardware' : 'riskConsentSystem';
+    $('mWarn').textContent = t(consentKey);
     const needCheck = it.risk === 'hardware';
     const needType = it.risk === 'critical';
     $('mCheckWrap').classList.toggle('hidden', !needCheck);
     $('mCheck').checked = false;
-    $('mCheckLabel').textContent = t('checkHardware');
+    $('mCheckLabel').textContent = t('checkAck');
     $('mTypeWrap').classList.toggle('hidden', !needType);
     $('mType').value = '';
     $('mTypeLabel').textContent = t('typeCritical', { name: it.name });
@@ -458,6 +492,21 @@ $('mCheck').addEventListener('change', updateModalOk);
 $('mType').addEventListener('input', updateModalOk);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !$('modal').classList.contains('hidden')) closeModal(false);
+});
+
+// 签名结果后台到达 → 原地升级列表（不阻塞首屏）
+window.api.onSigUpdate((map) => {
+  let changed = false;
+  for (const it of all) {
+    const s = map[it.path];
+    if (s) {
+      it.sigKind = s.kind || 'unsigned';
+      it.publisherCN = s.cn || '';
+      it.publisher = s.subject || '';
+      changed = true;
+    }
+  }
+  if (changed) render();
 });
 
 applyLang();

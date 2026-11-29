@@ -19,7 +19,7 @@ const DATA_DIR = app.isPackaged
   : path.join(__dirname, 'data');
 process.env.STARTPOINT_DATA = DATA_DIR;
 
-const { scanAll, getPublisher } = require('./lib/scanner.js');
+const { scanAll, verifySignatures, getPublisher } = require('./lib/scanner.js');
 const { setEnabled, removeItem, readBackups, BACKUP_FILE } = require('./lib/actions.js');
 
 let win = null;
@@ -82,7 +82,8 @@ ipcMain.handle('isAdmin', async () => {
 
 ipcMain.handle('scan', async () => {
   try {
-    const res = await scanAll();
+    // 先用路径级扫描把列表吐出来（首屏不等签名）
+    const res = await scanAll({ verify: false });
     // 把「被禁用但还能恢复」的注册表项也列出来，方便一键恢复
     try {
       const { backups } = readBackups();
@@ -95,10 +96,25 @@ ipcMain.handle('scan', async () => {
         if (b.action !== 'disable' || !b.oldValue || b.type !== 'run') continue;
         if (res.items.some((it) => it.id === id)) continue;
         res.items.push({
-          ...b.item, id, enabled: false, restorable: true, backupId: b.id, oldValue: b.oldValue,
+          ...b.item, id, enabled: false, restorable: true, backupId: b.id, oldValue: b.oldValue, sigKind: 'pending',
         });
       }
     } catch { /* 备份读不到不影响扫描 */ }
+
+    // 后台验签（带缓存、并行），结果推给界面原地升级
+    const paths = res.items.map((it) => it.path).filter(Boolean);
+    if (paths.length) {
+      setTimeout(() => {
+        verifySignatures(paths).then((sigMap) => {
+          const payload = {};
+          for (const [p, s] of Object.entries(sigMap)) {
+            payload[p] = { kind: s.kind, cn: s.cn, subject: s.subject };
+          }
+          if (win && !win.isDestroyed()) win.webContents.send('sigUpdate', payload);
+        }).catch(() => { /* ignore */ });
+      }, 60);
+    }
+
     return { ok: true, ...res };
   } catch (e) {
     return { ok: false, error: e.message };

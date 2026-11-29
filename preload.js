@@ -13,4 +13,5 @@ contextBridge.exposeInMainWorld('api', {
   backups: () => ipcRenderer.invoke('backups'),
   exportItems: (items) => ipcRenderer.invoke('export', items),
   backupPath: () => ipcRenderer.invoke('backupPath'),
+  onSigUpdate: (cb) => ipcRenderer.on('sigUpdate', (_e, payload) => cb(payload)),
 });
