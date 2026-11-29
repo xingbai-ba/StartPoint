@@ -12,35 +12,36 @@
       <span class="logo">◈</span>
       <div>
         <h1>StartPoint</h1>
-        <p class="sub">看清每一个跟着开机偷偷启动的东西</p>
+        <p class="sub" data-i18n="tagline">看清每一个跟着开机偷偷启动的东西</p>
       </div>
     </div>
     <div class="actions">
-      <input id="search" type="search" placeholder="搜索名称 / 路径…" spellcheck="false" />
-      <button id="refresh" class="btn primary">重新扫描</button>
-      <button id="export" class="btn">导出报告</button>
+      <input id="search" type="search" data-i18n-ph="search" placeholder="搜索名称 / 路径…" spellcheck="false" />
+      <button id="refresh" class="btn primary" data-i18n="refresh">重新扫描</button>
+      <button id="export" class="btn" data-i18n="export">导出报告</button>
+      <button id="lang" class="btn" title="Switch language">EN</button>
     </div>
   </header>
 
   <nav class="filters" id="filters">
-    <button class="chip active" data-type="all">全部 <span id="cAll">0</span></button>
-    <button class="chip" data-type="run">注册表 <span id="cRun">0</span></button>
-    <button class="chip" data-type="startup-folder">启动文件夹 <span id="cFolder">0</span></button>
-    <button class="chip" data-type="task">计划任务 <span id="cTask">0</span></button>
-    <button class="chip" data-type="service">服务 <span id="cService">0</span></button>
+    <button class="chip active" data-type="all"><span data-i18n="all">全部</span> <span id="cAll">0</span></button>
+    <button class="chip" data-type="run"><span data-i18n="typeRun">注册表</span> <span id="cRun">0</span></button>
+    <button class="chip" data-type="startup-folder"><span data-i18n="typeFolder">启动文件夹</span> <span id="cFolder">0</span></button>
+    <button class="chip" data-type="task"><span data-i18n="typeTask">计划任务</span> <span id="cTask">0</span></button>
+    <button class="chip" data-type="service"><span data-i18n="typeService">服务</span> <span id="cService">0</span></button>
   </nav>
 
   <main class="content">
-    <div id="empty" class="empty hidden">还没有扫描结果</div>
+    <div id="empty" class="empty hidden" data-i18n="emptyDefault">还没有扫描结果</div>
     <div id="loading" class="loading hidden">
       <div class="spinner"></div>
-      <p>正在扫描启动项…（服务与计划任务可能需要几秒）</p>
+      <p data-i18n="loading">正在扫描启动项…（服务与计划任务可能需要几秒）</p>
     </div>
     <div id="list" class="list"></div>
   </main>
 
   <footer class="statusbar">
-    <span id="status">启动中…</span>
+    <span id="status">…</span>
     <span class="spacer"></span>
     <span id="backupHint" class="mono"></span>
   </footer>
@@ -49,16 +50,17 @@
   <aside id="drawer" class="drawer hidden">
     <button id="drawerClose" class="drawer-close">×</button>
     <h2 id="dName">—</h2>
-    <div class="tagrow"><span id="dType" class="tag"></span><span id="dState" class="tag"></span></div>
+    <div class="tagrow"><span id="dType" class="tag"></span><span id="dState" class="tag"></span><span id="dRisk" class="tag"></span></div>
+    <p id="dRiskTip" class="risk-tip"></p>
     <dl>
-      <dt>命令 / 路径</dt><dd id="dCmd" class="mono"></dd>
-      <dt>发布者</dt><dd id="dPub">查询中…</dd>
-      <dt>位置</dt><dd id="dLoc" class="mono"></dd>
+      <dt data-i18n="cmdPath">命令 / 路径</dt><dd id="dCmd" class="mono"></dd>
+      <dt data-i18n="publisher">发布者</dt><dd id="dPub">…</dd>
+      <dt data-i18n="location">位置</dt><dd id="dLoc" class="mono"></dd>
     </dl>
     <div class="drawer-actions">
-      <button id="dToggle" class="btn primary">禁用</button>
-      <button id="dOpen" class="btn">打开所在位置</button>
-      <button id="dRemove" class="btn danger">删除</button>
+      <button id="dToggle" class="btn primary" data-i18n="disable">禁用</button>
+      <button id="dOpen" class="btn" data-i18n="openLocation">打开所在位置</button>
+      <button id="dRemove" class="btn danger" data-i18n="delete">删除</button>
     </div>
   </aside>
 

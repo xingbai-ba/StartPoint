@@ -78,6 +78,11 @@ h1 { margin: 0; font-size: 18px; letter-spacing: 1px; }
 .tag.run { background: #223047; color: #9fc0e8; }
 .tag.startup-folder { background: #3a3320; color: #e8d08f; }
 .tag.sys { background: #2a2f36; color: #8b96a3; }
+.tag.risk-critical { background: #3d1f22; color: #ff9090; border: 1px solid #5c2a2a; }
+.tag.risk-hardware { background: #3a3320; color: #e8d08f; }
+.tag.risk-system { background: #232a35; color: #9aa7b8; }
+.tag.risk-safe { background: #1e3328; color: #7fdcae; }
+.risk-tip { margin: 6px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
 .cmd { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
 .row-actions { display: flex; gap: 6px; }
 .row-actions .btn { padding: 4px 8px; font-size: 11px; }

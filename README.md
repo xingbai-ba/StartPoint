@@ -1,48 +1,90 @@
 # StartPoint
 
+> **See everything that starts with Windows — and take it back.**
+>
 > 看清每一个跟着开机偷偷启动的东西，想关就关，关了还能找回来。
 
-Windows 开机启动项管理器。把散落在注册表、启动文件夹、计划任务、服务里的自启项收进一个列表，显示来源和状态，一键禁用 / 启用 / 删除，所有改动先备份。
+A small Windows startup manager. It collects everything that runs at boot or logon — registry entries, startup-folder shortcuts, scheduled tasks and services — into one list, tells you how risky each item is, and lets you disable / enable / delete them. Every change is backed up first and can be restored.
 
-## 功能
+Windows 开机启动项管理器。把散落在注册表、启动文件夹、计划任务、服务里的自启项收进一个列表，标出风险等级，支持一键禁用 / 启用 / 删除，所有改动先备份、可恢复。
 
-- **四类来源一网打尽**
-  - 注册表 `Run`（HKCU / HKLM / 32 位）
-  - 启动文件夹（当前用户 / 所有用户）
-  - 计划任务（登录 / 开机触发）
-  - 服务（自动启动）
-- **看清是什么**：名称、命令行 / 路径、所在位置、状态；点开详情可查数字签名的发布者
-- **安全操作**：禁用 / 启用 / 删除前都会记录备份（`%APPDATA%\StartPoint\backups.json`），误删能找回
-- **搜索与筛选**：按类型筛选、按名称 / 路径搜索
-- **导出报告**：JSON 或 TXT，方便拿去问「这个能不能关」
+---
 
-## 用法
+## Features · 功能
 
-1. 双击 `启动.bat`（或桌面快捷方式）
-2. 等它扫完（计划任务、服务需要几秒）
-3. 点任意一行看详情，点「禁用」关掉它
+- **Four sources in one list · 四类来源**
+  - Registry `Run` keys (HKCU / HKLM / 32-bit) · 注册表 Run（HKCU / HKLM / 32 位）
+  - Startup folders (current user / all users) · 启动文件夹（当前用户 / 所有用户）
+  - Scheduled tasks (logon / boot triggers) · 计划任务（登录 / 开机触发）
+  - Services (automatic start) · 服务（自动启动）
 
-> 部分操作（HKLM 注册表、系统服务、系统级计划任务）需要管理员权限，普通权限下会提示失败。
+- **Risk levels · 风险分级**
+  - 🔴 System critical — core Windows components (svchost-hosted services, Defender) · 系统关键
+  - 🟡 Hardware driver — audio / GPU / network drivers · 硬件驱动
+  - ⚪ System component — built-in Windows items · 系统组件
+  - 🟢 Safe to disable — third-party apps and updaters · 可安全关闭
 
-## 开发
+  Non-safe items require a confirmation before they are disabled.
+  非「可安全关闭」的项，禁用前会二次确认。
+
+- **Reversible changes · 可恢复的改动**
+  Every disable / delete is recorded with its original value, so it can be restored from the backup. Disabled registry entries still show up in the list and can be re-enabled with one click.
+  每次禁用 / 删除都会记录原始值，可从备份恢复；被禁用的注册表项仍会显示在列表里，一键启用。
+
+- **Search, filter, export · 搜索 / 筛选 / 导出**
+  Filter by source type, search by name or path, export a JSON or TXT report.
+  按类型筛选、按名称/路径搜索、导出 JSON 或 TXT 报告。
+
+- **Bilingual UI · 中英文界面**
+  English by default, switchable to Chinese from the top-right button.
+  默认英文，右上角可切换中文。
+
+---
+
+## Usage · 使用
+
+1. Run `StartPoint.exe` (it will ask for administrator rights — required to read scheduled tasks and modify services).
+   运行 `StartPoint.exe`（会请求管理员权限——读取计划任务、修改服务需要）。
+2. Wait for the scan to finish (services and tasks take a few seconds).
+   等扫描完成（服务与计划任务需要几秒）。
+3. Click any row for details, then use Disable / Enable / Delete.
+   点任意一行看详情，再禁用 / 启用 / 删除。
+
+> Disabling a 🔴 system-critical or 🟡 hardware-driver item may destabilize Windows or break a device. Read the confirmation prompt.
+> 禁用 🔴 系统关键 或 🟡 硬件驱动 项可能导致系统不稳定或设备异常，请看清确认框再操作。
+
+---
+
+## Build from source · 从源码构建
 
 ```bash
 npm install
-npm start
+npm run dist
 ```
 
-- Electron 45+
-- 无第三方运行时依赖，扫描全部通过系统自带命令（PowerShell / reg / schtasks）完成
+Output: `dist/StartPoint-<version>-portable.exe`
 
-## 数据
+依赖：Node.js 22+ 和 Electron 45+。产物在 `dist/`。
 
-- 备份文件：`%APPDATA%\StartPoint\backups.json`（只留最近 500 条记录）
+---
 
-## 注意
+## Data · 数据
 
-- 程序未做代码签名，首次运行 Windows 可能提示「未知发布者」，点「更多信息 → 仍要运行」
-- 禁用系统关键服务可能导致某些硬件功能异常，不确定的先别动
-- 本项目只读写启动项相关的注册表 / 计划任务 / 服务，不碰其他数据
+- Backups: `%APPDATA%\StartPoint\data\backups.json`（只保留最近 500 条 / last 500 entries）
+- App cache: `%APPDATA%\StartPoint\userdata`
+
+---
+
+## Notes · 注意
+
+- The executable is **not code signed** yet, so Windows SmartScreen may warn on first launch — click *More info → Run anyway*.
+  程序**暂未签名**，首次运行 Windows SmartScreen 可能提示，点「更多信息 → 仍要运行」。
+- This tool only reads/writes startup-related registry keys, scheduled tasks and services.
+  本工具只读写启动项相关的注册表 / 计划任务 / 服务。
+- Some antivirus products may flag unsigned Electron apps; this is a false positive.
+  部分杀毒软件可能对未签名的 Electron 程序报警，属误报。
+
+---
 
 ## License
 

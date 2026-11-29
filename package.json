@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "electron": "^45.5.0",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.xingbai.startpoint",
@@ -32,6 +32,8 @@
     ],
     "win": {
       "target": "portable",
+      "requestedExecutionLevel": "requireAdministrator",
+      "icon": "build/icon.ico",
       "artifactName": "StartPoint-${version}-portable.exe"
     }
   },

@@ -8,10 +8,29 @@ const APPDATA = process.env.APPDATA || path.join(require('node:os').homedir(), '
 app.setPath('userData', path.join(APPDATA, 'StartPoint', 'userdata'));
 app.setPath('sessionData', path.join(APPDATA, 'StartPoint', 'userdata'));
 
+// 程序以管理员权限运行（改 HKLM / 服务必须提权），而 Windows 上管理员 + Chromium
+// 沙箱会让 renderer 进程直接 launch-failed（exitCode 18）→ 白屏。这里关掉沙箱。
+app.commandLine.appendSwitch('no-sandbox');
+app.commandLine.appendSwitch('disable-gpu-sandbox');
+
+// 数据目录：打包后 app.asar 是只读文件，不能用 __dirname/../data，改用 userData 旁边
+const DATA_DIR = app.isPackaged
+  ? path.join(APPDATA, 'StartPoint', 'data')
+  : path.join(__dirname, 'data');
+process.env.STARTPOINT_DATA = DATA_DIR;
+
 const { scanAll, getPublisher } = require('./lib/scanner.js');
 const { setEnabled, removeItem, readBackups, BACKUP_FILE } = require('./lib/actions.js');
 
 let win = null;
+
+// 启动日志：打包后没有控制台，靠这个看崩溃原因
+const BOOT_LOG = path.join(require('node:os').tmpdir(), 'startpoint-boot.log');
+function bootLog(msg) {
+  try { fs.appendFileSync(BOOT_LOG, new Date().toISOString() + ' ' + msg + '\n'); } catch { /* ignore */ }
+}
+process.on('uncaughtException', (e) => bootLog('uncaughtException: ' + ((e && e.stack) || e)));
+process.on('unhandledRejection', (e) => bootLog('unhandledRejection: ' + ((e && e.stack) || e)));
 
 function createWindow() {
   win = new BrowserWindow({
@@ -21,6 +40,7 @@ function createWindow() {
     minHeight: 520,
     backgroundColor: '#0f141c',
     title: 'StartPoint',
+    icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -28,10 +48,16 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => bootLog('did-fail-load ' + code + ' ' + desc + ' ' + url));
+  win.webContents.on('render-process-gone', (_e, d) => bootLog('render-process-gone ' + JSON.stringify(d)));
+  win.webContents.on('console-message', (_e, level, msg) => bootLog('console[' + level + ']: ' + msg));
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'))
+    .then(() => bootLog('loaded renderer ok'))
+    .catch((e) => bootLog('loadFile failed: ' + ((e && e.stack) || e)));
 }
 
 app.whenReady().then(() => {
+  bootLog('app ready; userData=' + app.getPath('userData') + ' exe=' + app.getPath('exe'));
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -39,8 +65,10 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
+  bootLog('window-all-closed');
   if (process.platform !== 'darwin') app.quit();
 });
+app.on('before-quit', () => bootLog('before-quit'));
 
 // ── IPC ──
 ipcMain.handle('isAdmin', async () => {
@@ -138,7 +166,7 @@ ipcMain.handle('export', async (_e, items) => {
       defaultPath: path.join(app.getPath('desktop'), `startpoint-${new Date().toISOString().slice(0, 10)}.json`),
       filters: [{ name: 'JSON', extensions: ['json'] }, { name: '文本', extensions: ['txt'] }],
     });
-    if (canceled || !filePath) return { ok: false, error: '已取消' };
+    if (canceled || !filePath) return { ok: false, canceled: true };
     const ext = path.extname(filePath).toLowerCase();
     if (ext === '.txt') {
       const lines = items.map((i) => `[${i.type}] ${i.enabled ? 'ON ' : 'OFF'} ${i.name} — ${i.publisher || '未知发布者'} — ${i.command}`);
